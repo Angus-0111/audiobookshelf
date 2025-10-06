@@ -235,7 +235,7 @@ export default {
         }
       }
 
-      if (queueItems.length >= 0) {
+      if (queueItems.length > 0) {
         this.$eventBus.$emit('play-item', {
           libraryItemId: queueItems[0].libraryItemId,
           queueItems
