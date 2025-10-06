@@ -74,6 +74,15 @@
         <!-- issues page remove all button -->
         <ui-btn v-if="isIssuesFilter && userCanDelete && !isBatchSelecting" :loading="processingIssues" color="bg-error" small class="ml-4" @click="removeAllIssues">{{ $strings.ButtonRemoveAll }} {{ $formatNumber(numShowing) }} {{ entityName }}</ui-btn>
 
+        <ui-btn v-if="isCollectionsPage && userCanUpdate" color="success" :padding-x="4" small class="flex items-center h-9 mr-2" @click="openCreateCollection">
+          <span class="material-symbols text-xl -ml-2 pr-1 text-white">add</span>
+          {{ createLabel() }}
+        </ui-btn>
+        <ui-btn v-if="isPlaylistsPage && userCanUpdate" color="success" :padding-x="4" small class="flex items-center h-9 mr-2" @click="openCreatePlaylist">
+          <span class="material-symbols text-xl -ml-2 pr-1 text-white">add</span>
+          {{ createLabel() }}
+        </ui-btn>
+
         <ui-context-menu-dropdown v-if="contextMenuItems.length" :items="contextMenuItems" :menu-width="110" class="ml-2" @action="contextMenuAction" />
       </template>
       <!-- search page -->
@@ -592,6 +601,34 @@ export default {
     },
     saveSettings() {
       this.$store.dispatch('user/updateUserSettings', this.settings)
+    },
+    createLabel() {
+      if (this.isCollectionsPage) return this.$strings.ButtonCreate + ' ' + this.$strings.LabelCollection
+      if (this.isPlaylistsPage) return this.$strings.ButtonCreate + ' ' + this.$strings.LabelPlaylist
+      return this.$strings.ButtonCreate
+    },
+    createCollectionsTooltip() {
+      return this.$strings.ButtonCreate + ' ' + this.$strings.LabelCollection
+    },
+    openCreateCollection() {
+      this.$store.commit('globals/setShowCreateCollectionModal', true)
+    },
+    openCreatePlaylist() {
+      this.$store.commit('globals/setShowCreatePlaylistModal', true)
+    },
+    createLabel() {
+      if (this.isCollectionsPage) return this.$strings.ButtonCreate + ' ' + this.$strings.LabelCollection
+      if (this.isPlaylistsPage) return this.$strings.ButtonCreate + ' ' + this.$strings.LabelPlaylist
+      return this.$strings.ButtonCreate
+    },
+    createCollectionsTooltip() {
+      return this.$strings.ButtonCreate + ' ' + this.$strings.LabelCollection
+    },
+    openCreateCollection() {
+      this.$store.commit('globals/setShowCreateCollectionModal', true)
+    },
+    openCreatePlaylist() {
+      this.$store.commit('globals/setShowCreatePlaylistModal', true)
     },
     init() {
       this.settings = { ...this.$store.state.user.settings }
