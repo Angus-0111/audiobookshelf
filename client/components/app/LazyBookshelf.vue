@@ -27,6 +27,19 @@
           </a>
         </ui-tooltip>
       </div>
+      <!-- Create buttons for empty collections/playlists -->
+      <div v-if="entityName === 'collections' && userCanUpdate" class="flex justify-center mt-6">
+        <ui-btn color="success" @click="openCreateCollection">
+          <span class="material-symbols mr-2">add</span>
+          {{ $strings.ButtonCreate + ' ' + $strings.LabelCollection }}
+        </ui-btn>
+      </div>
+      <div v-if="entityName === 'playlists' && userCanUpdate" class="flex justify-center mt-6">
+        <ui-btn color="success" @click="openCreatePlaylist">
+          <span class="material-symbols mr-2">add</span>
+          {{ $strings.ButtonCreate + ' ' + $strings.LabelPlaylist }}
+        </ui-btn>
+      </div>
       <!-- Clear filter only available on Library bookshelf -->
       <div v-if="entityName === 'items'" class="flex justify-center mt-2">
         <ui-btn v-if="hasFilter" color="bg-primary" @click="clearFilter">{{ $strings.ButtonClearFilter }}</ui-btn>
@@ -98,6 +111,9 @@ export default {
   computed: {
     userIsAdminOrUp() {
       return this.$store.getters['user/getIsAdminOrUp']
+    },
+    userCanUpdate() {
+      return this.$store.getters['user/getUserCanUpdate']
     },
     libraryMediaType() {
       return this.$store.getters['libraries/getCurrentLibraryMediaType']
@@ -231,6 +247,12 @@ export default {
   methods: {
     clearFilter() {
       this.$store.dispatch('user/updateUserSettings', { filterBy: 'all' })
+    },
+    openCreateCollection() {
+      this.$store.commit('globals/setShowCreateCollectionModal', true)
+    },
+    openCreatePlaylist() {
+      this.$store.commit('globals/setShowCreatePlaylistModal', true)
     },
     editEntity(entity) {
       if (this.entityName === 'items' || this.entityName === 'series-books') {
