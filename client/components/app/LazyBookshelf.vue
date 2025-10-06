@@ -1,14 +1,10 @@
 <template>
   <div id="bookshelf" ref="bookshelf" class="w-full overflow-y-auto" :style="{ fontSize: sizeMultiplier + 'rem' }">
-    <template v-for="shelf in totalShelves">
-      <div :key="shelf" :id="`shelf-${shelf - 1}`" class="w-full px-4e sm:px-8e relative" :class="{ bookshelfRow: !isAlternativeBookshelfView }" :style="{ height: shelfHeight + 'px' }">
-        <!-- Card skeletons -->
-        <template v-for="entityIndex in entitiesInShelf(shelf)">
-          <div :key="entityIndex" class="w-full h-full absolute rounded-sm z-5 top-0 left-0 bg-primary box-shadow-book" :style="{ transform: entityTransform(entityIndex), width: cardWidth + 'px', height: coverHeight + 'px' }" />
-        </template>
-        <div v-if="!isAlternativeBookshelfView" class="bookshelfDivider w-full absolute bottom-0 left-0 right-0 z-20 h-6e" />
-      </div>
-    </template>
+    <div v-for="shelf in totalShelves" :key="shelf" :id="`shelf-${shelf - 1}`" class="w-full px-4e sm:px-8e relative" :class="{ bookshelfRow: !isAlternativeBookshelfView }" :style="{ height: shelfHeight + 'px' }">
+      <!-- Card skeletons -->
+      <div v-for="entityIndex in entitiesInShelf(shelf)" :key="entityIndex" class="w-full h-full absolute rounded-sm z-5 top-0 left-0 bg-primary box-shadow-book" :style="{ transform: entityTransform(entityIndex), width: cardWidth + 'px', height: coverHeight + 'px' }" />
+      <div v-if="!isAlternativeBookshelfView" class="bookshelfDivider w-full absolute bottom-0 left-0 right-0 z-20 h-6e" />
+    </div>
 
     <div v-if="initialized && !totalShelves && !hasFilter && entityName === 'items'" class="w-full flex flex-col items-center justify-center py-12">
       <p class="text-center text-2xl mb-4 py-4">{{ $getString('MessageXLibraryIsEmpty', [libraryName]) }}</p>
@@ -19,13 +15,23 @@
     </div>
     <div v-else-if="!totalShelves && initialized" class="w-full py-16">
       <p class="text-xl text-center">{{ emptyMessage }}</p>
-      <div v-if="entityName === 'collections' || entityName === 'playlists'" class="flex justify-center mt-4">
-        {{ emptyMessageHelp }}
-        <ui-tooltip :text="$strings.LabelClickForMoreInfo" class="inline-flex ml-2">
-          <a href="https://www.audiobookshelf.org/guides/collections" target="_blank" class="inline-flex">
-            <span class="material-symbols text-xl w-5 text-gray-200">help_outline</span>
-          </a>
-        </ui-tooltip>
+      <div v-if="entityName === 'collections' || entityName === 'playlists'" class="flex flex-col items-center mt-4">
+        <div class="text-center mb-4">
+          {{ emptyMessageHelp }}
+          <ui-tooltip :text="$strings.LabelClickForMoreInfo" class="inline-flex ml-2">
+            <a href="https://www.audiobookshelf.org/guides/collections" target="_blank" class="inline-flex">
+              <span class="material-symbols text-xl w-5 text-gray-200">help_outline</span>
+            </a>
+          </ui-tooltip>
+        </div>
+        <div class="flex items-center gap-2">
+          <ui-tooltip v-if="entityName === 'playlists'" :text="$getString('LabelCreateX', [$strings.LabelPlaylists]) || $strings.ButtonCreate + ' ' + $strings.LabelPlaylists" direction="top">
+            <ui-btn color="bg-success" @click="$store.commit('globals/setShowPlaylistsModal', true)">{{ $strings.ButtonCreate }}</ui-btn>
+          </ui-tooltip>
+          <ui-tooltip v-if="entityName === 'collections'" :text="$getString('LabelCreateX', [$strings.LabelCollections]) || $strings.ButtonCreate + ' ' + $strings.LabelCollections" direction="top">
+            <ui-btn color="bg-success" @click="$store.commit('globals/setShowCollectionsModal', true)">{{ $strings.ButtonCreate }}</ui-btn>
+          </ui-tooltip>
+        </div>
       </div>
       <!-- Clear filter only available on Library bookshelf -->
       <div v-if="entityName === 'items'" class="flex justify-center mt-2">

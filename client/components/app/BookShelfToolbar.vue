@@ -71,6 +71,18 @@
         <!-- series sort select -->
         <controls-sort-select v-if="isSeriesPage && !isBatchSelecting" v-model="settings.seriesSortBy" :descending.sync="settings.seriesSortDesc" :items="seriesSortItems" class="w-36 sm:w-44 md:w-48 h-7.5 ml-1 sm:ml-4" @change="updateSeriesSort" />
 
+        <!-- persistent create buttons for collections/playlists pages with tooltips -->
+        <ui-tooltip v-if="isCollectionsPage && isBookLibrary && !isBatchSelecting" :text="createCollectionsTooltip()" direction="top">
+          <ui-btn color="bg-success" small class="ml-2" @click="openCreateCollection">
+            {{ $strings.ButtonCreate }}
+          </ui-btn>
+        </ui-tooltip>
+        <ui-tooltip v-if="isPlaylistsPage && isBookLibrary && !isBatchSelecting" :text="createPlaylistsTooltip()" direction="top">
+          <ui-btn color="bg-success" small class="ml-2" @click="openCreatePlaylist">
+            {{ $strings.ButtonCreate }}
+          </ui-btn>
+        </ui-tooltip>
+
         <!-- issues page remove all button -->
         <ui-btn v-if="isIssuesFilter && userCanDelete && !isBatchSelecting" :loading="processingIssues" color="bg-error" small class="ml-4" @click="removeAllIssues">{{ $strings.ButtonRemoveAll }} {{ $formatNumber(numShowing) }} {{ entityName }}</ui-btn>
 
@@ -327,6 +339,27 @@ export default {
     }
   },
   methods: {
+    createLabel(labelPlural) {
+      const base = this.$strings.ButtonCreate || 'Create'
+      const noun = labelPlural || ''
+      return `${base} ${noun}`.trim()
+    },
+
+    // Tooltip texts
+    createCollectionsTooltip() {
+      return this.createLabel(this.$strings.LabelCollections)
+    },
+    createPlaylistsTooltip() {
+      return this.createLabel(this.$strings.LabelPlaylists)
+    },
+    openCreateCollection() {
+      // open collections create modal; supports inline picker if no selection
+      this.$store.commit('globals/setShowCollectionsModal', true)
+    },
+    openCreatePlaylist() {
+      // open playlists create modal; allows empty playlist creation
+      this.$store.commit('globals/setShowPlaylistsModal', true)
+    },
     addSubtitlesMenuItem(items) {
       if (this.isBookLibrary && (!this.page || this.page === 'search')) {
         if (this.settings.showSubtitles) {

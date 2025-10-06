@@ -14,9 +14,7 @@
         </div>
         <div class="w-full overflow-y-auto overflow-x-hidden max-h-96">
           <transition-group name="list-complete" tag="div">
-            <template v-for="playlist in sortedPlaylists">
-              <modals-playlists-user-playlist-item :key="playlist.id" :playlist="playlist" class="list-complete-item" @add="addToPlaylist" @remove="removeFromPlaylist" @close="show = false" />
-            </template>
+            <modals-playlists-user-playlist-item v-for="playlist in sortedPlaylists" :key="playlist.id" :playlist="playlist" class="list-complete-item" @add="addToPlaylist" @remove="removeFromPlaylist" @close="show = false" />
           </transition-group>
         </div>
         <div v-if="!playlists.length" class="flex h-32 items-center justify-center text-center px-2">
@@ -166,12 +164,13 @@ export default {
         })
     },
     submitCreatePlaylist() {
-      if (!this.newPlaylistName || !this.selectedPlaylistItems.length) {
+      if (!this.newPlaylistName) {
         return
       }
       this.processing = true
 
-      const itemObjects = this.selectedPlaylistItems.map((pi) => ({ libraryItemId: pi.libraryItem.id, episodeId: pi.episode ? pi.episode.id : null }))
+      // Allow creating an empty playlist when opened from empty state (no selection)
+      const itemObjects = this.selectedPlaylistItems.length ? this.selectedPlaylistItems.map((pi) => ({ libraryItemId: pi.libraryItem.id, episodeId: pi.episode ? pi.episode.id : null })) : []
       const newPlaylist = {
         items: itemObjects,
         libraryId: this.currentLibraryId,

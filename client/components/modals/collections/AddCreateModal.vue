@@ -14,9 +14,7 @@
         </div>
         <div class="w-full overflow-y-auto overflow-x-hidden max-h-96">
           <transition-group name="list-complete" tag="div">
-            <template v-for="collection in sortedCollections">
-              <modals-collections-collection-item :key="collection.id" :collection="collection" :book-cover-aspect-ratio="bookCoverAspectRatio" class="list-complete-item" @add="addToCollection" @remove="removeFromCollection" @close="show = false" />
-            </template>
+            <modals-collections-collection-item v-for="collection in sortedCollections" :key="collection.id" :collection="collection" :book-cover-aspect-ratio="bookCoverAspectRatio" class="list-complete-item" @add="addToCollection" @remove="removeFromCollection" @close="show = false" />
           </transition-group>
         </div>
         <div v-if="!collections.length" class="flex h-32 items-center justify-center text-center px-2">
@@ -33,13 +31,30 @@
           </div>
         </div>
 
+        <!-- Inline picker when no pre-selection exists -->
+        <div v-if="!selectedLibraryItemId && !selectedBookIds.length" class="px-4 pb-2 text-gray-200">
+          <p class="mb-2 text-center">{{ $strings.MessageSelectBooksToCreateCollection || 'Select books to create a collection.' }}</p>
+          <div class="w-full max-h-64 overflow-y-auto rounded border border-white/10">
+            <div v-if="inlinePickerLoading" class="flex items-center justify-center py-6">
+              <ui-loading-indicator />
+            </div>
+            <template v-else>
+              <div v-for="item in inlineItems" :key="item.id" class="flex items-center px-3 py-2 hover:bg-white/5">
+                <input :id="'pick-' + item.id" v-model="selectedInlineBookIds" type="checkbox" class="mr-3" :value="item.id" />
+                <label :for="'pick-' + item.id" class="truncate cursor-pointer">{{ item.media?.metadata?.title || item.title }}</label>
+              </div>
+              <div v-if="!inlineItems.length" class="text-center py-4 text-gray-300">{{ $strings.MessageNoResults || 'No results' }}</div>
+            </template>
+          </div>
+        </div>
+
         <div class="w-full h-px bg-white/10" />
         <form @submit.prevent="submitCreateCollection">
           <div class="flex px-4 py-2 items-center text-center border-b border-white/10 text-white/80">
             <div class="grow px-2">
               <ui-text-input v-model="newCollectionName" :placeholder="$strings.PlaceholderNewCollection" class="w-full" />
             </div>
-            <ui-btn type="submit" color="bg-success" :padding-x="4" class="h-10">{{ $strings.ButtonCreate }}</ui-btn>
+            <ui-btn type="submit" color="bg-success" :disabled="!canSubmit" :padding-x="4" class="h-10">{{ $strings.ButtonCreate }}</ui-btn>
           </div>
         </form>
       </div>
@@ -52,7 +67,10 @@ export default {
   data() {
     return {
       newCollectionName: '',
-      processing: false
+      processing: false,
+      inlinePickerLoading: false,
+      inlineItems: [],
+      selectedInlineBookIds: []
     }
   },
   watch: {
@@ -60,6 +78,9 @@ export default {
       if (newVal) {
         this.loadCollections()
         this.newCollectionName = ''
+        if (!this.selectedLibraryItemId && !this.selectedBookIds.length) {
+          this.loadInlineItems()
+        }
       } else {
         this.$store.commit('setSelectedLibraryItem', null)
       }
@@ -119,9 +140,17 @@ export default {
     },
     currentLibraryId() {
       return this.$store.state.libraries.currentLibraryId
+    },
+    canSubmit() {
+      return !!this.newCollectionName && (!!this.selectedLibraryItemId || !!this.selectedBookIds.length || !!this.selectedInlineBookIds.length)
     }
   },
   methods: {
+    goSelectBooks() {
+      // Navigate to current library bookshelf
+      this.$router.push(`/library/${this.currentLibraryId}/bookshelf`)
+      this.show = false
+    },
     loadCollections() {
       this.processing = true
       this.$axios
@@ -137,6 +166,22 @@ export default {
         })
         .finally(() => {
           this.processing = false
+        })
+    },
+    loadInlineItems() {
+      this.inlinePickerLoading = true
+      const limit = 100
+      this.$axios
+        .$get(`/api/libraries/${this.currentLibraryId}/items?sort=media.metadata.title&desc=0&limit=${limit}&page=0&minified=1`)
+        .then((data) => {
+          this.inlineItems = data?.results || []
+        })
+        .catch((error) => {
+          console.error('Failed to load items for inline picker', error)
+          this.inlineItems = []
+        })
+        .finally(() => {
+          this.inlinePickerLoading = false
         })
     },
     removeFromCollection(collection) {
@@ -205,12 +250,25 @@ export default {
       }
     },
     submitCreateCollection() {
-      if (!this.newCollectionName || (!this.selectedLibraryItemId && !this.selectedBookIds.length)) {
+      if (!this.newCollectionName) {
+        return
+      }
+      // Enforce backend rule: at least one book must be selected
+      if (!this.selectedLibraryItemId && !this.selectedBookIds.length && !this.selectedInlineBookIds.length) {
+        this.$toast.error(this.$strings.ToastCollectionCreateFailed + ': ' + (this.$strings.MessageCollectionNoBooks || 'No books selected'))
         return
       }
       this.processing = true
 
-      var books = this.showBatchCollectionModal ? this.selectedBookIds : [this.selectedLibraryItemId]
+      var books = []
+      if (this.showBatchCollectionModal && this.selectedBookIds.length) {
+        books = this.selectedBookIds
+      } else if (this.selectedLibraryItemId) {
+        books = [this.selectedLibraryItemId]
+      } else if (this.selectedInlineBookIds.length) {
+        books = this.selectedInlineBookIds
+      }
+
       var newCollection = {
         books: books,
         libraryId: this.currentLibraryId,
